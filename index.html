@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pineapple OS</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            height: 100vh;
+            overflow: hidden;
+            user-select: none;
+            color: white;
+            background: #000;
+        }
+        #loading-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 99999;
+            transition: opacity 0.8s ease;
+        }
+        #loading-screen.fade-out {
+            opacity: 0;
+            pointer-events: none;
+        }
+        #loading-screen .loader-logo {
+            font-size: 100px;
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 0.8; }
+            50% { transform: scale(1.1); opacity: 1; }
+        }
+        #loading-screen .loader-text {
+            font-size: 28px;
+            font-weight: 300;
+            letter-spacing: 4px;
+            margin-top: 20px;
+            color: #aaa;
+        }
+        #loading-screen .loader-bar-container {
+            width: 250px;
+            height: 4px;
+            background: rgba(255,255,255,0.15);
+            border-radius: 2px;
+            margin-top: 30px;
+            overflow: hidden;
+        }
+        #loading-screen .loader-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #ffd700, #ffaa00);
+            border-radius: 2px;
+            width: 0%;
+            animation: loadBar 6s ease forwards;
+        }
+        @keyframes loadBar {
+            0% { width: 0%; }
+            100% { width: 100%; }
+        }
+        #welcome-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><defs><linearGradient id="g" x1="0%25" y1="0%25" x2="100%25" y2="100%25"><stop offset="0%25" stop-color="%231a1a2e"/><stop offset="100%25" stop-color="%23162d50"/></linearGradient></defs><rect width="100" height="100" fill="url(%23g)"/></svg>') center/cover no-repeat;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 99998;
+            transition: opacity 1s ease, transform 1s ease;
+        }
+        #welcome-screen.show {
+            display: flex;
+        }
+        #welcome-screen.fade-out {
+            opacity: 0;
+            transform: scale(1.05);
+            pointer-events: none;
+        }
+        #welcome-screen .welcome-card {
+            text-align: center;
+            animation: fadeInUp 0.8s ease;
+        }
+        @keyframes fadeInUp {
+            0% { opacity: 0; transform: translateY(40px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+        #welcome-screen .welcome-avatar {
+            font-size: 120px;
+            filter: drop-shadow(0 10px 30px rgba(255,200,0,0.5));
+            animation: float 3s ease-in-out infinite;
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-15px); }
+        }
+        #welcome-screen .welcome-name {
+            font-size: 42px;
+            font-weight: 700;
+            margin-top: 10px;
+            letter-spacing: 3px;
+            background: linear-gradient(135deg, #ffd700, #ffaa00);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        #welcome-screen .welcome-sub {
+            font-size: 16px;
+            color: #aaa;
+            margin-top: 5px;
+        }
+        #login-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><defs><linearGradient id="g" x1="0%25" y1="0%25" x2="100%25" y2="100%25"><stop offset="0%25" stop-color="%231a1a2e"/><stop offset="100%25" stop-color="%23162d50"/></linearGradient></defs><rect width="100" height="100" fill="url(%23g)"/></svg>') center/cover no-repeat;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 99997;
+        }
+        #login-screen.show {
+            display: flex;
+        }
+        #login-screen.fade-out {
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 1s ease;
+        }
+        #login-screen .login-card {
+            text-align: center;
+            background: rgba(255,255,255,0.05);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            padding: 50px 60px;
+            border-radius: 20px;
+            border: 1px solid rgba(255,255,255,0.1);
+            box-shadow: 0 30px 60px rgba(0,0,0,0.5);
+        }
+        #login-screen .login-avatar {
+            font-size: 90px;
+        }
+        #login-screen .login-name {
+            font-size: 28px;
+            font-weight: 600;
+            margin: 10px 0 25px;
+        }
+        #login-screen .login-input {
+            width: 280px;
+            padding: 12px 16px;
+            border-radius: 10px;
+            border: 1px solid rgba(255,255,255,0.2);
+            background: rgba(0,0,0,0.4);
+            color: #fff;
+            font-size: 16px;
+            outline: none;
+            text-align: center;
+            letter-spacing: 4px;
+            transition: border 0.3s;
+        }
+        #login-screen .login-input:focus {
+            border-color: #ffd700;
+        }
+        #login-screen .login-input::placeholder {
+            letter-spacing: 1px;
+            color: #666;
+        }
+        #login-screen .login-btn {
+            margin-top: 20px;
+            padding: 12px 50px;
+            font-size: 15px;
+            font-weight: 600;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            background: linear-gradient(135deg, #ffd700, #ff8c00);
+            color: #1a1a2e;
+            transition: all 0.3s ease;
+        }
+        #login-screen .login-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(255,170,0,0.5);
+        }
+        #login-screen .login-error {
+            color: #ff5f57;
+            font-size: 13px;
+            margin-top: 10px;
+            display: none;
+        }
+        #login-screen .login-hint {
+            color: #888;
+            font-size: 12px;
+            margin-top: 15px;
+        }
+        #login-screen .login-skip {
+            background: transparent;
+            border: 1px solid rgba(255,255,255,0.3);
+            color: #ccc;
+            margin-top: 10px;
+            padding: 10px 40px;
+            font-size: 13px;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        #login-screen .login-skip:hover {
+            background: rgba(255,255,255,0.1);
+            color: #fff;
+        }
+        #os-container {
+            display: none;
+            width: 100%;
+            height: 100%;
+        }
+        #os-container.show {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div id="loading-screen">
+        <div class="loader-logo">🍍</div>
+        <div class="loader-text">PINEAPPLE OS</div>
+        <div class="loader-bar-container">
+            <div class="loader-bar"></div>
+        </div>
+    </div>
+    <div id="welcome-screen">
+        <div class="welcome-card">
+            <div class="welcome-avatar">🍍</div>
+            <div class="welcome-name">PineappleOS</div>
+            <div class="welcome-sub">Welcome back</div>
+        </div>
+    </div>
+    <div id="login-screen">
+        <div class="login-card">
+            <div class="login-avatar">🍍</div>
+            <div class="login-name">PineappleOS</div>
+            <input type="password" class="login-input" id="login-password" placeholder="Enter Password">
+            <div class="login-error" id="login-error">Wrong password</div>
+            <button class="login-btn" id="login-submit">Sign In</button>
+            <button class="login-skip" id="login-skip" style="display:none;">Continue without password</button>
+            <div class="login-hint" id="login-hint"></div>
+        </div>
+    </div>
+    <div id="os-container">
+        <iframe id="os-iframe" src="windows.html" style="width:100%;height:100%;border:none;"></iframe>
+    </div>
+    <script>
+        let userPassword = localStorage.getItem('pineapple_os_password') || '';
+
+        function hasPassword() {
+            return userPassword !== '';
+        }
+
+        function updateLoginUI() {
+            const passwordInput = document.getElementById('login-password');
+            const loginHint = document.getElementById('login-hint');
+            const loginSkip = document.getElementById('login-skip');
+            const loginError = document.getElementById('login-error');
+
+            loginError.style.display = 'none';
+            passwordInput.value = '';
+
+            if (hasPassword()) {
+                passwordInput.placeholder = 'Enter Password';
+                loginHint.textContent = '';
+                loginSkip.style.display = 'none';
+                passwordInput.focus();
+            } else {
+                passwordInput.placeholder = 'Create New Password';
+                loginHint.textContent = 'Set a password to secure your account, or skip.';
+                loginSkip.style.display = 'block';
+                passwordInput.focus();
+            }
+        }
+
+        function showLogin() {
+            document.getElementById('login-screen').classList.add('show');
+            updateLoginUI();
+        }
+
+        function hideLogin() {
+            document.getElementById('login-screen').classList.add('fade-out');
+            setTimeout(function() {
+                document.getElementById('login-screen').classList.remove('show', 'fade-out');
+                document.getElementById('os-container').classList.add('show');
+            }, 1000);
+        }
+
+        document.getElementById('login-submit').addEventListener('click', function() {
+            const passwordInput = document.getElementById('login-password');
+            const enteredPassword = passwordInput.value;
+            const errorEl = document.getElementById('login-error');
+
+            if (!hasPassword()) {
+                if (enteredPassword.trim() === '') {
+                    errorEl.textContent = 'Please enter a password to set.';
+                    errorEl.style.display = 'block';
+                    passwordInput.focus();
+                    return;
+                }
+                userPassword = enteredPassword;
+                localStorage.setItem('pineapple_os_password', userPassword);
+                hideLogin();
+            } else {
+                if (enteredPassword === userPassword) {
+                    hideLogin();
+                } else {
+                    errorEl.textContent = 'Wrong password. Try again.';
+                    errorEl.style.display = 'block';
+                    passwordInput.value = '';
+                    passwordInput.focus();
+                }
+            }
+        });
+
+        document.getElementById('login-skip').addEventListener('click', function() {
+            hideLogin();
+        });
+
+        document.getElementById('login-password').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                document.getElementById('login-submit').click();
+            }
+        });
+
+        window.addEventListener('message', function(event) {
+            if (event.data === 'shutdown') {
+                document.getElementById('os-container').classList.remove('show');
+                document.getElementById('os-iframe').src = 'windows.html';
+                setTimeout(function() {
+                    document.body.style.background = '#000';
+                    document.getElementById('loading-screen').style.display = 'flex';
+                    document.getElementById('loading-screen').classList.remove('fade-out');
+                    document.querySelector('.loader-bar').style.animation = 'none';
+                    document.querySelector('.loader-bar').offsetHeight;
+                    document.querySelector('.loader-bar').style.animation = 'loadBar 1.5s ease forwards';
+                    setTimeout(function() {
+                        document.body.style.background = '#000';
+                        document.getElementById('loading-screen').style.display = 'none';
+                        alert('Your PC has been shut down.');
+                    }, 2000);
+                }, 500);
+            }
+            if (event.data === 'restart') {
+                document.getElementById('os-container').classList.remove('show');
+                document.getElementById('os-iframe').src = 'windows.html';
+                setTimeout(function() {
+                    document.getElementById('loading-screen').style.display = 'flex';
+                    document.getElementById('loading-screen').classList.remove('fade-out');
+                    document.querySelector('.loader-bar').style.animation = 'none';
+                    document.querySelector('.loader-bar').offsetHeight;
+                    document.querySelector('.loader-bar').style.animation = 'loadBar 3s ease forwards';
+                    setTimeout(function() {
+                        document.getElementById('loading-screen').classList.add('fade-out');
+                        setTimeout(function() {
+                            document.getElementById('loading-screen').style.display = 'none';
+                            if (hasPassword()) {
+                                showLogin();
+                            } else {
+                                document.getElementById('os-container').classList.add('show');
+                            }
+                        }, 800);
+                    }, 3500);
+                }, 500);
+            }
+            if (event.data === 'changePassword') {
+                const newPassword = prompt('Enter new password:');
+                if (newPassword !== null) {
+                    if (newPassword.trim() === '') {
+                        userPassword = '';
+                        localStorage.removeItem('pineapple_os_password');
+                        alert('Password removed.');
+                    } else {
+                        userPassword = newPassword;
+                        localStorage.setItem('pineapple_os_password', userPassword);
+                        alert('Password changed successfully.');
+                    }
+                }
+            }
+            if (event.data && event.data.type === 'removePassword') {
+                userPassword = '';
+                localStorage.removeItem('pineapple_os_password');
+            }
+            if (event.data && event.data.type === 'getPasswordStatus') {
+                const iframe = document.getElementById('os-iframe');
+                iframe.contentWindow.postMessage({ type: 'passwordStatus', hasPassword: hasPassword() }, '*');
+            }
+        });
+
+        setTimeout(function() {
+            document.getElementById('loading-screen').classList.add('fade-out');
+            setTimeout(function() {
+                document.getElementById('loading-screen').style.display = 'none';
+                document.getElementById('welcome-screen').classList.add('show');
+                setTimeout(function() {
+                    document.getElementById('welcome-screen').classList.add('fade-out');
+                    setTimeout(function() {
+                        document.getElementById('welcome-screen').style.display = 'none';
+                        if (hasPassword()) {
+                            showLogin();
+                        } else {
+                            showLogin();
+                        }
+                    }, 1000);
+                }, 2500);
+            }, 800);
+        }, 6000);
+    </script>
+</body>
+</html>
